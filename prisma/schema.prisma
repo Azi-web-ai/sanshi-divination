@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  consultations Consultation[]
+}
+
+model Consultation {
+  id                String   @id @default(cuid())
+  userId            String?
+  user              User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  
+  originalQuestion  String
+  eventType         String
+  selectedMethods   String[] // ["qimen", "liuren", "taiyi"]
+  methodReason      String
+  requiredFields    Json     // Dynamic form fields
+  userContext       Json     // User provided context
+  result            Json?    // Structured analysis result
+  summary           String?
+  
+  disclaimer        String   @default("本结果仅供传统文化研究、娱乐与决策参考，不构成法律、医疗、金融、投资、婚姻或人生重大决策建议。请结合现实信息独立判断。")
+  
+  status            String   @default("pending") // pending, analyzing, completed, failed
+  
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  
+  aiMessageLogs     AIMessageLog[]
+  
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model AIMessageLog {
+  id             String   @id @default(cuid())
+  consultationId String
+  consultation   Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  
+  role           String   // "user", "assistant", "system"
+  content        String   @db.Text
+  tokens         Int?     // Token usage for cost tracking
+  
+  createdAt      DateTime @default(now())
+  
+  @@index([consultationId])
+}
